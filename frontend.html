@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Resume Checker</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .section { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 5px; }
+        button { background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        textarea { width: 100%; height: 100px; margin: 10px 0; }
+        .result { background: #f8f9fa; padding: 15px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <h1>AI Resume Checker</h1>
+    
+    <div class="section">
+        <h3>Upload Resume</h3>
+        <input type="file" id="resumeFile" accept=".pdf">
+        <button onclick="uploadResume()">Analyze Resume</button>
+        <div id="resumeResult" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="section">
+        <h3>Job Matching</h3>
+        <input type="file" id="jobResumeFile" accept=".pdf">
+        <textarea id="jobDescription" placeholder="Paste job description here..."></textarea>
+        <button onclick="matchJob()">Match with Job</button>
+        <div id="jobResult" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="section">
+        <h3>ATS Optimization</h3>
+        <textarea id="atsText" placeholder="Paste resume text here..."></textarea>
+        <button onclick="optimizeATS()">Optimize for ATS</button>
+        <div id="atsResult" class="result" style="display:none;"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000';
+
+        async function uploadResume() {
+            const file = document.getElementById('resumeFile').files[0];
+            if (!file) return alert('Please select a PDF file');
+
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                const response = await fetch(`${API_BASE}/upload_resume`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                document.getElementById('resumeResult').innerHTML = `
+                    <h4>Analysis Results</h4>
+                    <p><strong>Score:</strong> ${result.score}/100</p>
+                    <p><strong>Word Count:</strong> ${result.word_count}</p>
+                    <p><strong>Improvements:</strong></p>
+                    <ul>${result.improvements.map(imp => `<li>${imp}</li>`).join('')}</ul>
+                    <p><strong>Missing Skills:</strong> ${result.skill_gap_analysis.join(', ')}</p>
+                `;
+                document.getElementById('resumeResult').style.display = 'block';
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function matchJob() {
+            const file = document.getElementById('jobResumeFile').files[0];
+            const jobDesc = document.getElementById('jobDescription').value;
+            if (!file || !jobDesc) return alert('Please select a PDF and enter job description');
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('job_description', jobDesc);
+            formData.append('job_title', 'Target Position');
+
+            try {
+                const response = await fetch(`${API_BASE}/job_match`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                document.getElementById('jobResult').innerHTML = `
+                    <h4>Job Match Results</h4>
+                    <p><strong>Match Percentage:</strong> ${result.match_percentage}%</p>
+                    <p><strong>Matched Skills:</strong> ${result.matched_skills.join(', ')}</p>
+                    <p><strong>Missing Skills:</strong> ${result.missing_skills.join(', ')}</p>
+                `;
+                document.getElementById('jobResult').style.display = 'block';
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function optimizeATS() {
+            const text = document.getElementById('atsText').value;
+            if (!text) return alert('Please enter resume text');
+
+            try {
+                const response = await fetch(`${API_BASE}/ats_optimize`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text: text })
+                });
+                const result = await response.json();
+                document.getElementById('atsResult').innerHTML = `
+                    <h4>ATS Optimization</h4>
+                    <p><strong>ATS Score:</strong> ${result.ats_score}/100</p>
+                    <p><strong>Issues:</strong></p>
+                    <ul>${result.issues.map(issue => `<li>${issue}</li>`).join('')}</ul>
+                    <p><strong>Suggestions:</strong></p>
+                    <ul>${result.suggestions.map(sug => `<li>${sug}</li>`).join('')}</ul>
+                `;
+                document.getElementById('atsResult').style.display = 'block';
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

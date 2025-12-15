@@ -1,0 +1,10 @@
+
+fastapi
+uvicorn
+pdfplumber
+pydantic
+python-multipart
+jinja2
+google-generativeai
+python-dotenv
+reportlab
